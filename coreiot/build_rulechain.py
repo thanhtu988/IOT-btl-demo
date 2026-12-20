@@ -11,6 +11,7 @@ script TBEL trong coreiot/scripts. Sua script o do, chay lai file nay roi import
                 `--> Bon can?   --> alarm TankEmpty (Major) / xoa
      SI_Actuator --> Tuoi loi?  --> alarm IrrigationFault (Critical) / xoa
   Loai ban tin --Post attributes--> Luu client attribute
+  Loai ban tin --RPC Request to Device--> RPC   (lenh tu dashboard)
 Notification (T13): Notification center > Rules, trigger Alarm cho 3 loai alarm tren (xem README).
 """
 import json
@@ -46,7 +47,7 @@ TJS = "return {msg: msg, metadata: metadata, msgType: msgType};"
 def create_alarm(t, sev, f):
     return {"scriptLang": "TBEL", "alarmDetailsBuildTbel": tbel(f), "alarmDetailsBuildJs": "return {};",
             "useMessageAlarmData": False, "overwriteAlarmDetails": True, "dynamicSeverity": False, "alarmType": t,
-            "severity": sev, "propagate": True, "propagateToOwner": False, "propagateToOwnerHierarchy": False,
+            "severity": sev, "propagate": True, "propagateToOwner": False,
             "propagateToTenant": False, "relationTypes": []}
 
 
@@ -98,6 +99,7 @@ n_ix = node("action.TbClearAlarmNode", "Xoa IrrigationFault", clear_alarm("Irrig
 
 link(n_type, n_ts, "Post telemetry")
 link(n_type, n_attr, "Post attributes")
+link(n_type, n_rpc, "RPC Request to Device")   # nut/switch tren dashboard: thieu dong nay thi RPC khong xuong Gateway
 link(n_ts, n_sw, "Success")
 link(n_sw, n_smin, "SI_Sensor")
 link(n_sw, n_hs, "SI_Sensor")

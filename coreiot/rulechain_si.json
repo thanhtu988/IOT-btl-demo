@@ -300,7 +300,6 @@
           "severity": "MAJOR",
           "propagate": true,
           "propagateToOwner": false,
-          "propagateToOwnerHierarchy": false,
           "propagateToTenant": false,
           "relationTypes": []
         }
@@ -362,7 +361,6 @@
           "severity": "MAJOR",
           "propagate": true,
           "propagateToOwner": false,
-          "propagateToOwnerHierarchy": false,
           "propagateToTenant": false,
           "relationTypes": []
         }
@@ -424,7 +422,6 @@
           "severity": "CRITICAL",
           "propagate": true,
           "propagateToOwner": false,
-          "propagateToOwnerHierarchy": false,
           "propagateToTenant": false,
           "relationTypes": []
         }
@@ -458,6 +455,11 @@
         "fromIndex": 0,
         "toIndex": 2,
         "type": "Post attributes"
+      },
+      {
+        "fromIndex": 0,
+        "toIndex": 12,
+        "type": "RPC Request to Device"
       },
       {
         "fromIndex": 1,
