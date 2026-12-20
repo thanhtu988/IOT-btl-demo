@@ -71,6 +71,7 @@ static void process(const si_packet_t &p) {
   switch (p.cmd) {
     case CMD_NONE:    break;                    // dung de do mat goi
     case CMD_WATER:   r = actPumpOn(p.arg); break;
+    case CMD_WATER_DS: r = actPumpMs(p.arg * 100L); break;
     case CMD_STOP:    actPumpOff(); break;
     case CMD_FAN_ON:  actFan(true); break;
     case CMD_FAN_OFF: actFan(false); break;

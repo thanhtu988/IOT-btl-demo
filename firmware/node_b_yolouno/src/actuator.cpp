@@ -39,20 +39,22 @@ void actLevel(bool ok) {
   unlock();
 }
 
-uint8_t actPumpOn(int sec) {
+uint8_t actPumpOn(int sec) { return actPumpMs(sec * 1000L); }
+
+uint8_t actPumpMs(long ms) {
   uint8_t r = RS_OK;
   lock();
-  if (sec <= 0)       r = RS_BADCMD;
+  if (ms <= 0)        r = RS_BADCMD;
   else if (stale())   r = RS_STALE;
   else if (!tankOk)   r = RS_EMPTY;
   else if (pump)      r = RS_BUSY;     // khong cho keo dai them
   else {
-    if (sec > PUMP_MAX_S) sec = PUMP_MAX_S;
+    if (ms > PUMP_MAX_S * 1000L) ms = PUMP_MAX_S * 1000L;
     pump = true;
     pumpAt = millis();
-    pumpMs = sec * 1000UL;
+    pumpMs = ms;
     digitalWrite(PIN_PUMP, RELAY_ON);
-    Serial.printf("BAT bom %d s\n", sec);
+    Serial.printf("BAT bom %.1f s\n", ms / 1000.0);
   }
   unlock();
   if (r != RS_OK) Serial.printf("Tu choi bom: %s\n", siReason(r));
