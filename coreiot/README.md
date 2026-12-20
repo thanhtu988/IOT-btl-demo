@@ -22,12 +22,12 @@ Sửa script TBEL trong `scripts/`, chạy `python coreiot/build_rulechain.py` r
 
 | Nhánh | Điều kiện | Hành động |
 |---|---|---|
-| Tưới | `soil < soil_min` (server attribute, mặc định 35) và `tank_ok == 1` | Đổi originator sang SI-Actuator, RPC `water {sec:5, src:"rule"}` |
+| Tưới | `soil < soil_min` (server attribute, mặc định 35) và `tank_ok == 1` | Đổi originator sang SI-Actuator, RPC `water {sec:5, src:"rule"}`. Gateway thay 5 s bằng liều mL đề xuất khi bồn đã hiệu chuẩn và đã học đủ (≥ 3 lần tưới OK) |
 | Quạt bật | `temp > 32` hoặc `hum > 85`, và `fan` hiện tại ≠ 1 | RPC `setFan {state:true, src:"rule"}` |
 | Quạt tắt | `temp < 30` và `hum < 80`, và `fan` hiện tại ≠ 0 | RPC `setFan {state:false, src:"rule"}` |
 | Nhiệt cao | `temp > 38` (xóa khi < 37) | Alarm `HighTemperature` Major |
 | Bồn cạn | `tank_ok == 0` | Alarm `TankEmpty` Major |
-| Tưới lỗi | `irrigation_result` ∈ {NO_FLOW, MISDIRECTED, EXTERNAL} (xóa khi OK) | Alarm `IrrigationFault` Critical |
+| Tưới lỗi | `irrigation_result` ∈ {NO_FLOW, MISDIRECTED, EXTERNAL, LOW_FLOW} (xóa khi OK) | Alarm `IrrigationFault` Critical |
 
 RuleChain chỉ gửi lệnh quạt khi trạng thái cần đổi (đọc telemetry `fan` của SI-Actuator qua relation).
 Gateway chặn lệnh tưới lặp bằng thời gian nghỉ 5 phút; chế độ tay bỏ qua lệnh `src=rule`.
@@ -41,7 +41,9 @@ Gateway chặn lệnh tưới lặp bằng thời gian nghỉ 5 phút; chế đ�
 |---|---|---|---|
 | `readNow` | — | SI-Sensor | Toàn bộ số đo mới trong 2 s |
 | `getFwVersion` | — | SI-Sensor | Chuỗi phiên bản |
-| `water` | `{"sec":5,"src":"user"\|"rule"}` | SI-Actuator | `{"accepted":true}` hoặc lý do từ chối (`busy`, `rest`, `tank_empty`, `fault_lock`, `manual_mode`) |
+| `water` | `{"sec":5,"src":"user"\|"rule"}` hoặc `{"ml":150}` | SI-Actuator | `{"accepted":true}` hoặc lý do từ chối (`busy`, `rest`, `tank_empty`, `fault_lock`, `manual_mode`; theo mL thêm `chua_hieu_chuan`, `khong_du_nuoc`, `qua_lieu_toi_da`) |
+| `planWater` | `{"ml":150}` | SI-Actuator | Xem trước: số giây, số đợt, mL dự kiến (làm tròn lên), mL còn lại sau tưới |
+| `getTank` | — | SI-Actuator | `ml_now`, `pct`, `capacity`, lưu lượng `q`, `t0`, `suggest_ml` |
 | `stopPump` | — | SI-Actuator | Trạng thái bơm |
 | `setFan` / `setStateFan` | `{"state":true,"src":…}` / `true` | SI-Actuator | Trạng thái quạt |
 | `getStateFan`, `getStatePump` | — | SI-Actuator | `true`/`false` (cho widget switch) |
@@ -49,7 +51,9 @@ Gateway chặn lệnh tưới lặp bằng thời gian nghỉ 5 phút; chế đ�
 | `getStateMode` | — | SI-Actuator | `true` = tự động |
 | `clearFault` | — | SI-Actuator | Đã xóa khóa lỗi |
 
-Kết quả chu kỳ tưới gửi sau bằng telemetry SI-Actuator: `irrigation_result`, `delta_d_mm`, `delta_soil`,
+Bồn đã hiệu chuẩn (trang `/tank` của web Gateway): SI-Sensor gửi thêm `water_ml` (mL còn trên mức hút) và `water_pct`.
+
+Kết quả chu kỳ tưới gửi sau bằng telemetry SI-Actuator: `irrigation_result`, `delta_d_mm`, `delta_soil`, `ml_plan`, `ml_real`,
 `cycle_s`, `diag_by` (`rule` / `tree` / `guard`), `fault_lock`, `phase`.
 
 ## 4. Dashboard (T11) — một trang, ba khối
@@ -60,9 +64,10 @@ alias kiểu *Device type* SI_Sensor / SI_Actuator).
 | Khối | Widget | Nguồn |
 |---|---|---|
 | Hiện trạng | Card / Digital gauge: nhiệt độ `temp`, độ ẩm `hum`, ẩm đất `soil`, mực bồn `dist_mm`, `tank_ok` | Sensor |
-| | LED indicator: bơm `pump`, quạt `fan`; Card: kết quả tưới gần nhất `irrigation_result`, `delta_d_mm`, `delta_soil` | Actuator |
+| | LED indicator: bơm `pump`, quạt `fan`; Card: kết quả tưới gần nhất `irrigation_result`, `delta_d_mm`, `delta_soil`, `ml_plan` / `ml_real` | Actuator |
+| | Gauge / liquid level: nước trong bồn `water_ml`, `water_pct` | Sensor |
 | Lịch sử | Time series chart: `soil` và `dist_mm` trên cùng biểu đồ (2 trục) | Sensor |
-| Điều khiển | Nút RPC **Tưới 5 s**: `water` `{"sec":5,"src":"user"}`; **Dừng**: `stopPump`; **Xóa lỗi**: `clearFault` | Actuator |
+| Điều khiển | Nút RPC **Tưới 5 s**: `water` `{"sec":5,"src":"user"}`; **Tưới 150 mL**: `water` `{"ml":150}`; **Dừng**: `stopPump`; **Xóa lỗi**: `clearFault` | Actuator |
 | | Switch **Quạt**: set `setStateFan`, get `getStateFan`; switch **Tự động**: `setStateMode` / `getStateMode` | Actuator |
 | | Nút **Đọc ngay**: `readNow` (two-way, hiển thị kết quả) | Sensor |
 | | Alarms table | cả hai |
