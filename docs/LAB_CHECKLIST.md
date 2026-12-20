@@ -7,6 +7,11 @@
 - [ ] **ESP-NOW cùng lúc Wi-Fi + webserver:** hai log in cùng `kenh N`; bấm bơm trên web Node A → Node B relay kêu; log `Gui lai lan ...` khi che anten / rút nguồn Node B.
 - [ ] **OTA qua HTTP** bằng token device con SI-Sensor (coreiot/README.md mục OTA). Không tải được → hỏi thầy ngay.
 - [ ] Hiệu chuẩn ẩm đất, đo σ siêu âm (100 mẫu), lưu lượng bơm (5 lần). Ghi `docs/measurements.csv`.
+- [ ] Nạp lại cả 2 node (lệnh bơm theo 0,1 s). Hiệu chuẩn bồn trên `/tank`; tưới thử 100, 200, 300 mL, hứng cốc chia vạch,
+      ghi mL dự kiến / mL đo bằng cốc / `ml_real` vào `measurements.csv`.
+- [ ] Chống chạy khô trên bồn thật: sau hiệu chuẩn xem log Node A `[TANK] Nguong bon can = ... mm`. Để mặt nước gần
+      mức cạn, ra lệnh `water --sec 15`: bơm phải tắt với log Node B `TAT bom (bon can)` trước khi hút khí. Ghi khoảng
+      cách lúc tắt và số giây bơm vào `measurements.csv` (kết quả YoloUNO ảo là giả lập, không ghi vào đây).
 - [ ] Tạo device, profile, relation, dashboard trên CoreIOT. Gateway chạy với `config.yaml` thật.
 
 ## Bring-up từng phần

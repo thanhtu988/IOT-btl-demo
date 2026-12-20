@@ -84,10 +84,12 @@ Lớp bảo vệ của Node B, không phụ thuộc Gateway hay Internet (đã t
 - Node A gửi thẳng tới `NODE_B_MAC` (`node_a_yolouno/include/config.h`).
   Node B chỉ nhận gói từ `PEER_MAC` (`node_b_yolouno/include/secrets.h`); để toàn 0 thì Node B không bật ESP-NOW.
 
-| Board | MAC | Kênh khi thử (05/12/2026) |
-|---|---|---|
-| Node A YoloUNO | A4:CB:8F:F1:16:EC | 11 |
-| Node B YoloUNO | A4:CB:8F:F1:EB:F8 | 11 |
+| Board | MAC | Cổng COM | Kênh khi thử (19/12/2026) |
+|---|---|---|---|
+| Node A YoloUNO | A4:CB:8F:F1:10:38 | COM14 | 11 |
+| Node B YoloUNO | F0:F5:BD:45:1B:74 | COM15 | 11 |
+
+Đổi board thì sửa `NODE_B_MAC` (Node A `config.h`) và `PEER_MAC` (Node B `secrets.h`). MAC xem bằng `pio device list` (cột `SER=`).
 
 ## Hiệu chuẩn trước khi đặt ngưỡng (đặc tả 6.4)
 
@@ -103,8 +105,13 @@ C:\Users\<ten>\.platformio\penv\Scripts\python.exe tools/node_a_cli.py COM7 sigm
    (que nhúng nước). **Đo lại bằng đất trong chậu** trước khi lấy số liệu Chương 4.
 2. **Ánh sáng:** mốc tạm `LIGHT_DARK_MV 2700`, `LIGHT_BRIGHT_MV 1000` trong `config.h`; đo lại mức tối và sáng nơi đặt chậu.
 3. **Siêu âm:** 100 mẫu khi mặt nước yên → σ; `diagnose.dd_min` = 3σ. Làm tương tự cho ẩm đất → `dm_min`.
-4. **Bơm:** chạy 5 lần (`node_a_cli.py COM7 water --sec 5`), hứng vào cốc chia vạch → lưu lượng Q.
+4. **Bồn và bơm:** web Gateway `/tank` → "Hiệu chuẩn bồn" (đưa ống ra xô, đổ một lượng nước đã biết, nhập số mL).
+   Gateway tự lập bảng thể tích theo mực nước và lưu lượng Q, không cần đo kích thước bồn. Kiểm tra lại một lần bằng
+   cốc chia vạch: `water --sec 5` hứng nước, so với `5 × Q`. Ghi cả hai số vào `measurements.csv`.
 5. **Chọn bồn:** Δh = Q × T_pump / A phải đủ lớn so với 3σ, nên ≥ 10 mm.
 6. **d_max:** khoảng cách lúc nước còn vừa đủ ngập bơm → `D_MAX_MM` (Node A) và `diagnose.d_max_mm` (Gateway).
+   Hiệu chuẩn bồn (bước 4) tự tìm mức đầu hút và gửi mức cạn = đầu hút − 5 mm xuống Node A, nên `D_MAX_MM` chỉ cần
+   là giới hạn an toàn (≥ mức đầu hút, ví dụ khoảng cách tới đáy bồn). Kiểm tra trên bồn thật: nhìn ống hút lúc
+   mặt nước gần đầu hút, ghi khoảng cách lúc bơm bắt đầu hút khí và mức cạn Gateway tìm được vào `measurements.csv`.
 
 Ghi mọi số đo vào `docs/measurements.csv` ngay khi đo. Số đo giả lập (bản tin có `"sim":1`) không ghi vào đây.

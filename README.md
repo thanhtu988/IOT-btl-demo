@@ -15,6 +15,12 @@ nước trong bồn** (siêu âm) với **độ tăng ẩm đất** để biết
 
 Trước khi phân loại, luật bảo vệ xử lý `TANK_EMPTY`, `SENSOR_FAULT`, `INCONCLUSIVE` (đặc tả 6.3).
 
+**Bồn nước theo mL** (`gateway/tank.py`, trang `/tank`): Gateway học bảng thể tích của bồn (hình gì cũng được) bằng
+chính bơm, người dùng chỉ nhập số mL đổ vào bồn một lần. Sau đó tưới theo mL (làm tròn lên 0,1 s bơm, liều > 15 s
+chia nhiều đợt), hiện số mL còn lại, tự học lưu lượng bơm sau mỗi lần tưới OK và đề xuất liều để đất đạt độ ẩm mục tiêu.
+Bồn đã hiệu chuẩn thì so nước ra thật với dự kiến: ra dưới 50 % → `LOW_FLOW` (nghẹt ống, bơm yếu); liều quá nhỏ so
+với độ nhạy siêu âm → `INCONCLUSIVE` thay vì báo nhầm `NO_FLOW`/`EXTERNAL`.
+
 ```
  Node A YoloUNO ──USB serial──> Gateway (PC) ──MQTT Gateway API──> CoreIOT
    DHT20, ẩm đất, ánh sáng, siêu âm   │  chu kỳ tưới, chẩn đoán,      SI-Gateway
@@ -28,7 +34,7 @@ Trước khi phân loại, luật bảo vệ xử lý `TANK_EMPTY`, `SENSOR_FAUL
 ```
 firmware/  node_a_yolouno/  node_b_yolouno/  lib/si_protocol/  tests/  boards/
 tools/     node_a_cli.py  bench_rpc.py  bench_latency.py  sim_node_a.py
-gateway/   main.py node_link.py coreiot.py irrigation.py diagnose.py events.py web.py config.example.yaml tests/
+gateway/   main.py node_link.py coreiot.py irrigation.py diagnose.py tank.py events.py web.py web_tank.py config.example.yaml tests/
 ai/        collect.py train.py dataset/ model/
 coreiot/   build_rulechain.py rulechain_si.json scripts/*.tbel README.md   (dashboard.json: export sau khi dựng)
 docs/      spec_v3.md wiring.md measurements.csv LAB_CHECKLIST.md anh-chup/
@@ -43,7 +49,7 @@ docs/      spec_v3.md wiring.md measurements.csv LAB_CHECKLIST.md anh-chup/
 | T07 | Webserver tự viết trên Node A: xem số đo, bật bơm/quạt khi mất Internet | Node A | `node_a_yolouno/src/web.cpp` | 1.0 |
 | T08 | Gom dữ liệu, đẩy lên bằng Gateway API; nhận RPC và chuyển đúng node | Gateway | `gateway/main.py`, `node_link.py`, `coreiot.py` | 1.0 |
 | T09 | Phân loại mỗi chu kỳ tưới thành 4 lớp trong ≤ 90 s (luật 3σ / cây quyết định) | Gateway | `irrigation.py`, `diagnose.py`, `ai/train.py` | 1.0 |
-| T10 | Web local giám sát, điều khiển; chạy khi mất CoreIOT | Gateway | `gateway/web.py` (`/`) | 1.0 |
+| T10 | Web local giám sát, điều khiển; chạy khi mất CoreIOT. Trang `/tank`: bồn 3D, tưới theo mL, hiệu chuẩn bồn | Gateway | `gateway/web.py` (`/`), `web_tank.py`, `tank.py` | 1.0 |
 | T11 | Dashboard theo device profile; nút "Đọc ngay" trả số mới trong 2 s | CoreIOT | `coreiot/README.md` | 1.0 |
 | T12 | Tự tưới khi đất khô; tự bật/tắt quạt theo nhiệt độ, độ ẩm | CoreIOT | `coreiot/rulechain_si.json` | 1.0 |
 | T13 | Notification khi tưới lỗi, bồn cạn, nhiệt độ > 38 °C | CoreIOT | alarm trong rule chain + Notification center | 0.5 |
@@ -76,7 +82,7 @@ Bản tin khi giả lập có `"sim":1`. **Không dùng làm số liệu báo c�
 ```
 cd gateway && pip install -r requirements.txt
 cp config.example.yaml config.yaml          # điền gateway_token, cổng COM
-python main.py -c config.yaml               # web: http://localhost:8080, nhật ký: /events
+python main.py -c config.yaml               # web: http://localhost:8080, bồn nước: /tank, nhật ký: /events
 ```
 Chưa có board: `python tools/sim_node_a.py` và đặt `node_a.port: socket://127.0.0.1:7700`.
 Bộ mô phỏng **chỉ để phát triển**, số liệu của nó không dùng làm minh chứng.
@@ -84,18 +90,44 @@ Bộ mô phỏng **chỉ để phát triển**, số liệu của nó không dù
 **AI:** `python ai/collect.py` → `python ai/train.py --test-sessions b3 --dd-min <3σ> --dm-min <3σ>` → Gateway tự dùng
 `ai/model/tree.json` khi khởi động lại. Chưa có mô hình thì Gateway chạy bằng ngưỡng 3σ.
 
+**Hiệu chuẩn bồn:** mở `http://localhost:8080/tank` → mục "Hiệu chuẩn bồn": đưa đầu ống ra xô, bấm Bắt đầu,
+đổ một lượng nước đã biết (nên ≥ 1/3 bồn), nhập số mL. Gateway bơm xả từng 3 s và đo đến gần mức hút, ghi
+`gateway/data/tank.json`. Không cần nhập chiều cao hay thể tích bồn. Làm lại khi đổi bồn, đổi bơm hoặc đổi ống.
+Đầu hút cao hơn đáy bồn: khi mặt nước tới đầu hút, bơm hút khí, 2 bước xả liền mặt nước gần như không hạ → Gateway
+dừng, lấy mức đó − 5 mm làm **mức cạn** và gửi xuống Node A (lệnh `dmax`, lưu NVS; Node A chỉ nhận mức nông hơn
+`D_MAX_MM`). Nước dưới đầu hút là nước chết, không tính vào mL.
+
+**Chống chạy khô:** đang bơm, Node A đo siêu âm 0,3 s/lần và gửi mức nước sang Node B 0,5 s/lần; 2 lần đo liền
+vượt mức cạn thì Node B tắt bơm ngay (trước đây Node B chỉ biết qua gói 10 s, bơm có thể chạy khô tới hết lệnh 15 s).
+
+**YoloUNO ảo (chưa có mạch):** `firmware/virtual` dịch **mã firmware thật** của Node A và Node B cho PC, nối bằng ESP-NOW
+ảo, gắn bồn nước ảo (đầu hút cao hơn đáy). Không chạy webserver, OTA, Wi-Fi thật.
+```
+cd firmware/virtual && sh build.sh                                   # build/vboard.exe (cần g++ MinGW)
+./build/vboard.exe --scenario dry --level 130 --dmax 135             # bồn gần cạn, lệnh bơm 15 s: có chạy khô không
+./build/vboard.exe                                                   # Gateway nối node_a.port: socket://127.0.0.1:7712
+../../.venv/Scripts/python.exe demo_calib.py                         # Gateway thật + 2 board ảo: hiệu chuẩn, tìm đầu hút
+../../.venv/Scripts/python.exe run_sim.py --speed 2                  # CẢ HỆ THỐNG: http://localhost:8090 (quan sát)
+```
+`run_sim.py` chạy 2 board ảo + Gateway thật (web 8080, dữ liệu riêng ở `gateway/data/sim`). Trang 8090 vẽ bồn ảo
+(mặt nước, đầu hút, nước chết, bơm, LED Node B, chậu), cho đổ nước, đặt ẩm đất, làm hỏng siêu âm, ra lệnh tưới,
+bật tự động tưới (thay RuleChain khi chạy local), và hiện Serial từng node. `--cloud` gửi lên CoreIOT thật (số liệu giả).
+
 **CoreIOT:** xem [coreiot/README.md](coreiot/README.md). **Đấu nối, hiệu chuẩn:** [docs/wiring.md](docs/wiring.md).
 
 ## Kiểm thử trên PC (không cần phần cứng)
 
 ```
 cd firmware/tests && g++ -std=c++17 -I../lib/si_protocol test_protocol.cpp -o t && ./t     # 0 loi
-cd gateway && python -m pytest -q tests                                                   # 25 passed, 1 skipped
+cd gateway && python -m pytest -q tests                                                   # 39 passed, 1 skipped
 cd firmware/node_a_yolouno && pio run ; cd ../node_b_yolouno && pio run                  # build cả hai node
 ```
 Test Gateway gồm: bảng 4 kết luận và luật bảo vệ, máy trạng thái chu kỳ tưới (khóa sau 2 lỗi, nghỉ 5 phút,
 chế độ tay, bơm tay khi đang đo, dừng giữa chừng), SQLite + CSV, train/xuất cây quyết định, và test tích hợp với
 broker MQTT local (amqtt) + bộ mô phỏng Node A (readNow < 2 s, water trả lời ngay, kết quả gửi sau, mất Node B → disconnect).
+`test_tank.py`: bảng thể tích trên bồn loe (không tuyến tính), làm tròn liều và chia đợt, học Q và t0, hiệu chuẩn bằng
+bơm qua Gateway thật + bồn giả lập, `LOW_FLOW`, liều nhỏ → `INCONCLUSIVE`. `test_intake.py`: đầu hút cao hơn đáy,
+hiệu chuẩn tự tìm đầu hút, bơm dừng trước đầu hút (0 s chạy khô), cạn giữa chừng → `TANK_EMPTY` (không tính lỗi bơm).
 Số đo Chương 4 phải lấy trên phần cứng và CoreIOT thật: [docs/measurements.csv](docs/measurements.csv).
 
 ## Quy ước nhóm

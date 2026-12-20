@@ -11,3 +11,5 @@ stt,chi_so,cach_do,so_lan,muc_tieu,trung_binh,nho_nhat,lon_nhat,don_vi,ngay_do,g
 10,Thoi gian OTA,tu luc assign den UPDATED,5,ghi nhan,,,,s,,
 11,Chay lien tuc,8 gio; dem mat ket noi va tu phuc hoi (bang events),1,khong can thiep tay,,,,lan,,
 12,Relay luc khoi dong Node B,cap nguon lai va reset; quan sat relay bom,20,0 lan nha,,,,lan,,
+13,Hieu chuan am dat - moc UOT,dat trong chau tuoi dam cho 1 phut; readNow 4 lan lien tiep (Node A A4:CB:8F:F1:10:38),4,on dinh,2291,2290,2299,mV,19/12/2026,da luu NVS (calibrate wet)
+14,Hieu chuan am dat - moc KHO,que trong coc dat kho (vo vun); readNow 4 lan lien tiep,4,on dinh,1780,1776,1782,mV,19/12/2026,da luu NVS (calibrate dry); que ngoai khong khi = 0 mV
